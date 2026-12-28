@@ -33,7 +33,9 @@ Binary frames on `std_msgs/UInt8MultiArray` — see `lydlr_ai/communication/wire
 | `/lydlr/{id}/command/deploy` | reliable transient | deploy mgr | edge |
 | `/lydlr/fleet/deploy` | reliable | API / CLI | all edges |
 | `/lydlr/fleet/status` | reliable | comm hub | loggers |
-| `/lydlr/ground/uplink/compressed` | best-effort | relay | GCS mock |
+| `/lydlr/ground/uplink/compressed` | best-effort | relay | ground decoder / GCS |
+| `/lydlr/{id}/recon/camera` | best-effort | ground decoder | consumers |
+| `/lydlr/{id}/recon/{lidar,imu,audio}` | best-effort | ground decoder | consumers |
 
 Legacy topics `/{id}/metrics` and `/{id}/compressed` remain for backward compatibility.
 
@@ -55,6 +57,7 @@ Defined in `lydlr_ai/communication/qos.py`:
 | `distributed_coordinator` | Bandwidth allocation + coordination signals |
 | `model_deployment_manager` | Hot-swap models, rollback |
 | `transport_relay` | Shape ground uplink to `GROUND_UPLINK_MBPS` |
+| `ground_decoder_node` | Reconstruct camera / LiDAR / IMU / audio from hybrid LYDT frames |
 | `communication_hub` | Fleet status JSON on `/lydlr/fleet/status` |
 | `synthetic_multimodal_publisher` | Drone/IoT sensor simulation |
 

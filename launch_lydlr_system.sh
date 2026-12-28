@@ -324,8 +324,10 @@ ros2 run lydlr_ai communication_hub > /tmp/lydlr_hub.log 2>&1 &
 HUB_PID=$!
 ros2 run lydlr_ai transport_relay > /tmp/lydlr_relay.log 2>&1 &
 RELAY_PID=$!
+ros2 run lydlr_ai ground_decoder_node > /tmp/lydlr_decoder.log 2>&1 &
+DECODER_PID=$!
 sleep 1
-print_status "Hub (PID: $HUB_PID) + Relay (PID: $RELAY_PID)"
+print_status "Hub (PID: $HUB_PID) + Relay (PID: $RELAY_PID) + Decoder (PID: $DECODER_PID)"
 
 # Launch synthetic data publisher (drone / IoT profiles via LYDLR_VERTICAL)
 print_info "Launching synthetic data publisher ($LYDLR_VERTICAL profile)..."

@@ -1,7 +1,9 @@
 # Jetson Orin Demo — Deploy Path
 
-**Status:** ready for hardware once weights are on the device  
+**Status:** hybrid countable path is software-ready; live Orin hardware still needs the device  
 **Goal:** run Lydlr multimodal compression on an NVIDIA Jetson Orin and report **countable** uplink bits, not the training entropy proxy.
+
+The default edge codec is hybrid (`LYDLR_CODEC=hybrid`) and does **not** need a neural checkpoint. Weights / ONNX / TensorRT below apply only when `LYDLR_CODEC=neural`.
 
 Related: [TRUE_RATE_APPLIED_MATH.md](../architecture/TRUE_RATE_APPLIED_MATH.md) · [FULL_RD_TRAIN_HANDOFF.md](FULL_RD_TRAIN_HANDOFF.md)
 

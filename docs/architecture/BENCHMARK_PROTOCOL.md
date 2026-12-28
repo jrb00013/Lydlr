@@ -31,7 +31,8 @@ Lydlr’s falsifiable claim is on **temporal residual coding**—predicting from
 Two checked paths:
 
 1. **Residual JPEG** (`prove_beat_jpeg.py`) — JPEG-coded frame differences vs intra JPEG.
-2. **Lydlr vision codec v4** (`prove_lydlr_beats_jpeg.py`) — spatial intra on keyframes, skip of all-zero 8×8 blocks, previous-reconstruction prediction on P-frames, YCbCr **4:2:0 chroma**, mild frequency-weighted 8×8 DCT, clip-safe quant, rANS. Payload bytes (header included) are the rate. Stats include `compression_ratio`, `zero_frac`, `skip_frac`, and `confidence` (predictor lock + PSNR). No neural checkpoint. Image-only `bench_codecs.py --codecs lydlr` uses this path. The 4-input network remains the path when LiDAR/IMU/audio side inputs are present. Wins may be **matched** (same bpp band as JPEG) or **below_floor** (fewer bits than JPEG’s lowest measured rate at higher PSNR). v1/v2/v3 payloads still decode.
+2. **Lydlr vision codec v4** (`prove_lydlr_beats_jpeg.py`) — spatial intra on keyframes, skip of all-zero 8×8 blocks, previous-reconstruction prediction on P-frames, YCbCr **4:2:0 chroma**, mild frequency-weighted 8×8 DCT, clip-safe quant, rANS. Payload bytes (header included) are the rate. Stats include `compression_ratio`, `zero_frac`, `skip_frac`, and `confidence` (predictor lock + PSNR). No neural checkpoint. Image-only `bench_codecs.py --codecs lydlr` uses this path. Wins may be **matched** (same bpp band as JPEG) or **below_floor** (fewer bits than JPEG’s lowest measured rate at higher PSNR). v1/v2/v3 payloads still decode.
+3. **Hybrid multimodal codec** (`prove_multimodal.py`) — camera via v4 plus LiDAR/IMU/audio residual int16, LYMS framed bytes as rate. This is the default edge path. The neural network remains available with `LYDLR_CODEC=neural`.
 
 Synthetic data is useful for regression tests; beat-JPEG conclusions for a release use `scripts/fixture_correlated_clip.npz`.
 

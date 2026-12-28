@@ -6,6 +6,8 @@ All notable changes to Lydlr are documented here.
 
 ### Added
 
+- Hybrid multimodal codec (`hybrid_multimodal_v1`): camera via vision codec v4, LiDAR/IMU/audio via temporal residual int16, LYMS framing, measured quality, default edge path (`LYDLR_CODEC=hybrid`). Proof: `scripts/prove_multimodal.py`.
+- Ground decoder (`ground_decoder_node`) unwraps LYDT hybrid frames and republishes reconstructed camera / LiDAR / IMU / audio. Periodic keyframes recover from dropped uplink frames.
 - Vision codec v4 (`temporal_dct_rans_v4`): spatial intra on keyframes, skip of all-zero 8×8 blocks, clip-safe `qstep` so the ±127 alphabet cannot saturate. Restores monotone RD at fine qstep and drops countable bpp vs v3. v1–v3 payloads still decode.
 - Applied-math notes for the v4 codec (`docs/architecture/VISION_CODEC_V4_APPLIED_MATH.md`).
 - True-rate path prefers **rANS** for neural latents (`pack_indices_rans`); per-sample bits beat fixed-length on peaked codes. Live vision session **adapts qstep** from confidence to push ratio when the predictor is locked.
