@@ -5,8 +5,8 @@
 #
 """Prove the Lydlr vision codec beats intra JPEG at matched bpp.
 
-Vision path: temporal residual + 8x8 DCT + rANS. Rate is countable payload
-bytes (header included). No neural checkpoint is required.
+Vision path: spatial intra + skip blocks + temporal residual + 8x8 DCT + rANS.
+Rate is countable payload bytes (header included). No neural checkpoint is required.
 """
 
 from __future__ import annotations
@@ -143,6 +143,18 @@ def main() -> int:
             f"{pt['qstep']:6.1f} | {pt['bpp']:8.4f} | {psnr_l:8.2f} | "
             f"{jpeg_psnr:9.2f} | {margin:+5.2f} {flag}"
         )
+        pt["psnr"] = psnr_l
+
+    # Alphabet-clip invariant: finer qstep must not collapse PSNR.
+    ordered = sorted(points, key=lambda r: float(r["qstep"]))
+    for fine, coarse in zip(ordered, ordered[1:]):
+        if float(fine["psnr"]) + 1.0 < float(coarse["psnr"]):
+            print(
+                f"RD inverted: qstep {fine['qstep']} PSNR {fine['psnr']:.2f} "
+                f"< qstep {coarse['qstep']} PSNR {coarse['psnr']:.2f}",
+                file=sys.stderr,
+            )
+            return 1
 
     out = ROOT / "scripts" / "results" / "lydlr_beats_jpeg.json"
     out.parent.mkdir(parents=True, exist_ok=True)

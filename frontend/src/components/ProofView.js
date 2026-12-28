@@ -39,7 +39,7 @@ function ProofView() {
     <div className="proof-view">
       <PageHeader
         title="Beat JPEG"
-        subtitle="YCbCr 4:2:0 temporal residual + mild freq DCT + countable rANS, measured on the correlated clip"
+        subtitle="Spatial intra + skip blocks + YCbCr 4:2:0 residual + countable rANS, measured on the correlated clip"
         icon={FactCheckIcon}
         badge={
           proof ? (

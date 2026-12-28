@@ -6,6 +6,8 @@ All notable changes to Lydlr are documented here.
 
 ### Added
 
+- Vision codec v4 (`temporal_dct_rans_v4`): spatial intra on keyframes, skip of all-zero 8×8 blocks, clip-safe `qstep` so the ±127 alphabet cannot saturate. Restores monotone RD at fine qstep and drops countable bpp vs v3. v1–v3 payloads still decode.
+- Applied-math notes for the v4 codec (`docs/architecture/VISION_CODEC_V4_APPLIED_MATH.md`).
 - True-rate path prefers **rANS** for neural latents (`pack_indices_rans`); per-sample bits beat fixed-length on peaked codes. Live vision session **adapts qstep** from confidence to push ratio when the predictor is locked.
 - Vision codec v3 (`temporal_dct_rans_v3`): YCbCr 4:2:0 chroma + mild frequency-weighted DCT. Further rate drop vs v2; console shows **model confidence** next to compression.
 - Vision codec v2 (`temporal_dct_rans_v2`): YCbCr temporal residual, mild frequency-weighted 8×8 DCT, countable rANS. Emits `compression_ratio`, `zero_frac`, and `confidence` (predictor lock + PSNR). Console live session defaults to qstep=8.
