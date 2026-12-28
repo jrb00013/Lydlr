@@ -13,11 +13,12 @@ Camera (sensor_msgs/Image)
         │                        ├── metrics ──────────►│ HTTP POST /api/metrics/
         │                        │                      │ WebSocket → Dashboard
         │                        └── coordination ◄────┤ /api/fleet/link-policy/
-        ▼
-distributed_coordinator (link budget → compression level)
+        ▼                                               ▼
+distributed_coordinator                    transport_relay → ground_decoder_node
+(link budget → compression level)          reconstructed camera / LiDAR / IMU / audio
 ```
 
-Compression runs **on the edge before transfer**, so you send fewer bits without blindly destroying quality. The coordinator reads each node’s **uplink budget (kbps)** and live **bytes_out** and raises/lowers compression level to stay under budget while respecting **min quality**.
+Compression runs **on the edge before transfer**, so you send fewer bits without blindly destroying quality. The default codec is hybrid multimodal (`LYDLR_CODEC=hybrid`): vision codec for camera, residual int16 for LiDAR/IMU/audio. Set `LYDLR_CODEC=neural` to use a trained checkpoint. The coordinator reads each node’s **uplink budget (kbps)** and live **bytes_out** and raises/lowers compression level to stay under budget while respecting **min quality**.
 
 ## Per-device specs (Mongo → ROS)
 
@@ -67,7 +68,7 @@ Produces ONNX + `manifest.json` for TensorRT on Orin. Deploy via **Deploy** page
 
 - **compression_ratio** — bytes in / bytes out  
 - **latency_ms** — edge inference + pack time  
-- **quality_score** — perceptual guard (LPIPS loop)  
+- **quality_score** — measured reconstruction quality (hybrid path) or the neural quality head  
 - **estimated_throughput_kbps** — live uplink use vs **uplink_budget_kbps**
 
 Export history: `GET /api/metrics/export/?format=csv`

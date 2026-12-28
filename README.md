@@ -35,9 +35,18 @@ PYTHONPATH=ros2/src/lydlr_ai python scripts/bench_codecs.py --clip scripts/fixtu
 
 See [BENCHMARK_PROTOCOL.md](/docs/architecture/BENCHMARK_PROTOCOL.md): countable payload only; entropy proxy is never wire bits. Bundled `fixture_drone|iot|warehouse_clip.npz` files are independent multimodal samples (not consecutive video) — use `fixture_correlated_clip.npz` for the beat-JPEG claim.
 
+## Multimodal edge path
+
+The original goal is camera + LiDAR + IMU + audio on a thin uplink. The default edge codec is **hybrid**: vision codec v4 for camera, temporal residual int16 for the other sensors, LYMS framing, quality from reconstructions. Periodic keyframes let a late-joining or lossy decoder recover. `ground_decoder_node` unwraps LYDT and republishes reconstructed streams. Neural checkpoints remain available with `LYDLR_CODEC=neural`.
+
+```bash
+PYTHONPATH=ros2/src/lydlr_ai python scripts/generate_multimodal_clip.py
+PYTHONPATH=ros2/src/lydlr_ai python scripts/prove_multimodal.py
+```
+
 ## Overview
 
-Lydlr is an AI-powered compression system designed to optimize storage and transmission of multimodal sensor data in real time. It processes data streams from cameras, LiDAR, IMU, and audio sensors by encoding and fusing them into a compact latent representation using convolutional and recurrent neural networks. The system leverages temporal context through LSTM layers to improve compression efficiency by learning patterns over time. A reinforcement learning-based controller dynamically adjusts compression levels based on system conditions such as CPU load, battery status, and network bandwidth, ensuring an optimal balance between data quality and resource usage. Additionally, a real-time quality assessment module uses perceptual metrics (LPIPS) to monitor reconstruction fidelity, enabling adaptive tuning on the fly. Synthetic sensor data streams simulate diverse environments for thorough testing and development. The entire pipeline is designed for deployment on edge devices like Raspberry Pi or NVIDIA Jetson, with model quantization and export capabilities for efficient execution on constrained hardware.
+Lydlr compresses multimodal sensor data at the edge so camera, LiDAR, IMU, and audio can cross a thin uplink and be reconstructed on the ground. The default path is a countable hybrid codec: temporal vision coding for camera, residual int16 coding for the other sensors, LYMS/LYDT framing, and an adaptive quality/budget loop driven by measured reconstructions. A neural fusion compressor and optional RL controller remain available; they are not required for the default edge path. Synthetic and replay publishers cover development. The stack is built for ROS 2 on constrained machines such as Jetson-class boards. Live Orin hardware runs and real-sensor retrains still need the device and the recorded clips.
 
 ## Real-World Applications
 

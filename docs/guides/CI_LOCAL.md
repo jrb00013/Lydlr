@@ -14,6 +14,9 @@ PYTHONPATH=ros2/src/lydlr_ai pytest tests/ -q
 PYTHONPATH=ros2/src/lydlr_ai python3 scripts/prove_beat_jpeg.py \
   --fixture scripts/fixture_correlated_clip.npz --frames 12 --max-width 160
 
+PYTHONPATH=ros2/src/lydlr_ai python3 scripts/prove_multimodal.py \
+  --fixture scripts/fixture_multimodal_clip.npz --frames 12
+
 PYTHONPATH=ros2/src/lydlr_ai python3 scripts/bench_codecs.py \
   --clip scripts/fixture_correlated_clip.npz --codecs jpeg,webp --target-bpps 0.2 \
   --out scripts/results/ci_rd_smoke.json

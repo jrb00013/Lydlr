@@ -20,6 +20,7 @@ from lydlr_ai.utils.clip_stats import summarize_clip  # noqa: E402
 
 EXPECTED = {
     "fixture_correlated_clip.npz": {"must_correlate": True},
+    "fixture_multimodal_clip.npz": {"must_correlate": True},
     "fixture_drone_clip.npz": {"must_correlate": False},
     "fixture_iot_clip.npz": {"must_correlate": False},
     "fixture_warehouse_clip.npz": {"must_correlate": False},

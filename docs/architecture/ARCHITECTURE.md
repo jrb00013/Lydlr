@@ -53,7 +53,7 @@ Lydlr is a revolutionary real-time multimodal compression system that deploys AI
 - Receives sensor data (camera, LiDAR, IMU, audio)
 - Receives motor/actuator commands
 - Executes Python scripts dynamically
-- Compresses data using deployed models
+- Compresses data with the hybrid codec by default (`LYDLR_CODEC=hybrid`), or a deployed neural checkpoint
 - Publishes compressed data and metrics
 
 **Components**:
