@@ -11,6 +11,7 @@ This directory contains all documentation for the Lydlr Revolutionary Compressio
 - **[TRUE_RATE_APPLIED_MATH.md](architecture/TRUE_RATE_APPLIED_MATH.md)** - Proxy entropy vs countable wire bits
 - **[TRAINING_DATA_APPLIED_MATH.md](architecture/TRAINING_DATA_APPLIED_MATH.md)** - Why noise failed; structured synthetic data invariants
 - **[RD_STABILITY_APPLIED_MATH.md](architecture/RD_STABILITY_APPLIED_MATH.md)** - Why D spiked; bounded KL / dimensionless rate
+- **[VISION_CODEC_V4_APPLIED_MATH.md](architecture/VISION_CODEC_V4_APPLIED_MATH.md)** - Why v3 RD inverted; spatial intra, skip blocks, alphabet bound
 - **[DATA_LAYER.md](architecture/DATA_LAYER.md)** - Data layer
 - **[REALTIME_EDGE_PATH.md](architecture/REALTIME_EDGE_PATH.md)** - Realtime edge path
 - **[ROS2_COMMUNICATION.md](architecture/ROS2_COMMUNICATION.md)** - ROS2 communication
