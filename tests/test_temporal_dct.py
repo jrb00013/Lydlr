@@ -19,13 +19,16 @@ def test_roundtrip_matches_encoder_recon():
     payload, recons, stats = encode_temporal_dct(frames, qstep=12.0)
     back = decode_temporal_dct(payload)
     assert stats["rate_source"] == "rans_bits"
-    assert stats["codec_path"] == "temporal_dct_rans_v3"
+    assert stats["codec_path"] == "temporal_dct_rans_v4"
     assert stats["chroma"] == "4:2:0"
+    assert stats["skip_blocks"] is True
+    assert stats["spatial_intra"] is True
     assert stats["payload_bytes"] == len(payload)
     assert stats["bpp"] > 0
     assert stats["compression_ratio"] > 1.0
     assert 0.0 <= stats["confidence"] <= 1.0
     assert stats["zero_frac"] > 0.5
+    assert stats["skip_frac"] > 0.3
     for a, b in zip(recons, back):
         np.testing.assert_array_equal(a, b)
     assert float(np.mean([psnr(f, r) for f, r in zip(frames, recons)])) > 30.0
@@ -39,8 +42,21 @@ def test_coarser_qstep_uses_fewer_bits():
     assert coarse < fine
 
 
+def test_fine_qstep_iframe_is_not_alphabet_clipped():
+    """v3 grey I-frames saturated ±127 at qstep=2 and PSNR collapsed."""
+    frames = synthetic_correlated_clip(n=4, h=48, w=64, seed=5)
+    _payload, recons, stats = encode_temporal_dct(frames, qstep=2.0)
+    iframe_psnr = float(psnr(frames[0], recons[0]))
+    mean_psnr = float(np.mean([psnr(f, r) for f, r in zip(frames, recons)]))
+    coarse = encode_temporal_dct(frames, qstep=8.0)
+    coarse_psnr = float(np.mean([psnr(f, r) for f, r in zip(frames, coarse[1])]))
+    assert iframe_psnr > 35.0
+    assert mean_psnr + 0.25 >= coarse_psnr
+    assert stats["qstep"] == 2.0
+
+
 def test_chroma420_v3_beats_uniform_rgb_rate():
-    """v3 must spend fewer bits than a uniform-qstep RGB residual."""
+    """v4 must spend fewer bits than a uniform-qstep RGB residual."""
     from lydlr_ai.model import temporal_dct as td
 
     frames = synthetic_correlated_clip(n=6, h=48, w=64, seed=7)
@@ -83,6 +99,7 @@ def test_chroma420_v3_beats_uniform_rgb_rate():
     fine = encode_temporal_dct(frames, qstep=8.0)[2]
     assert fine["bpp"] <= v1_bpp * 1.05
     assert fine["confidence"] > 0.85
+    assert v1_psnr > 20.0
 
 
 def test_model_confidence_rises_with_zero_frac_and_psnr():
@@ -111,3 +128,30 @@ def test_beats_intra_jpeg_on_correlated_clip():
         if stats["bpp"] < jmin_bpp and lp >= jmin_psnr:
             wins = True
     assert wins
+
+
+def test_v3_payload_still_decodes():
+    """Keep a hand-built v3 blob so version bumps cannot drop old wires."""
+    from lydlr_ai.model import temporal_dct as td
+    from lydlr_ai.model.entropy_coder import rans_encode
+
+    frames = synthetic_correlated_clip(n=3, h=32, w=32, seed=9)
+    padded = [td._pad8(np.asarray(f, dtype=np.uint8))[0] for f in frames]
+    H, W = padded[0].shape[:2]
+    prev = None
+    chunks = []
+    qstep = 16.0
+    for frame in padded:
+        x = td._rgb_to_ycbcr(frame)
+        pred = prev if prev is not None else np.full_like(x, 128.0)
+        symbols, resid_rec = td._encode_residual_420(x - pred, qstep)
+        chunks.append(symbols)
+        prev = pred + resid_rec
+    symbols = np.concatenate(chunks).astype(np.uint8)
+    u16 = td._pmf_u16(symbols)
+    coded = rans_encode(symbols, td._pmf_from_u16(u16))
+    head = td._HEAD.pack(td.MAGIC, 3, 0, qstep, len(frames), H, W)
+    payload = head + u16.tobytes() + coded
+    back = decode_temporal_dct(payload)
+    assert len(back) == 3
+    assert back[0].shape == frames[0].shape

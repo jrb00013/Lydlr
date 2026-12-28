@@ -73,9 +73,9 @@ class VisionSession:
         qstep_min: float = 4.0,
         qstep_max: float = 24.0,
     ):
-        # Base qstep=8 is the high-confidence / high-ratio operating point for v3
-        # (YCbCr 4:2:0 + mild AC). When adaptive, locked predictors coarsen qstep
-        # to spend fewer bits; low confidence fine-tunes back toward fidelity.
+        # Base qstep=8 is the high-confidence / high-ratio operating point for v4
+        # (spatial intra + skip blocks + YCbCr 4:2:0). When adaptive, locked
+        # predictors coarsen qstep to spend fewer bits.
         self.base_qstep = float(qstep)
         self.qstep = float(qstep)
         self.adaptive = bool(adaptive)
