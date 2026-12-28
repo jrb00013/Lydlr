@@ -87,6 +87,16 @@ def generate_launch_description():
         output='screen'
     )
     
+    ground_decoder_node = Node(
+        package='lydlr_ai',
+        executable='ground_decoder_node',
+        name='ground_decoder',
+        environment=[
+            {'LYDLR_DECODE_SOURCE': 'nodes'},
+        ],
+        output='screen'
+    )
+
     # Synthetic data publisher
     synthetic_publisher_node = Node(
         package='lydlr_ai',
@@ -108,6 +118,7 @@ def generate_launch_description():
         # Coordinator and manager
         coordinator_node,
         deployment_manager_node,
+        ground_decoder_node,
         
         # Synthetic publisher
         synthetic_publisher_node,

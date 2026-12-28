@@ -60,6 +60,7 @@ def generate_launch_description():
         Node(package="lydlr_ai", executable="distributed_coordinator", output="screen"),
         Node(package="lydlr_ai", executable="model_deployment_manager", output="screen"),
         Node(package="lydlr_ai", executable="transport_relay", output="screen"),
+        Node(package="lydlr_ai", executable="ground_decoder_node", output="screen"),
     ]
     for nid in node_ids:
         actions.append(_edge_group(nid))

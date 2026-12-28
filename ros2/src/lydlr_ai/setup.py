@@ -74,6 +74,7 @@ setup(
             'qos_auto_tuner = lydlr_ai.model.qos_auto_tuner:main',
             'trt_inference_node = lydlr_ai.model.trt_inference_node:main',
             'async_stream_splitter = lydlr_ai.model.async_stream_splitter:main',
+            'ground_decoder_node = lydlr_ai.model.ground_decoder_node:main',
         ],
     },
 )

@@ -91,6 +91,7 @@ from lydlr_ai.communication.modality_codec import (
     frame_multimodal_payload,
     downsample_lidar,
 )
+from lydlr_ai.model.multimodal_codec import MultimodalCodec, adapt_level
 try:
     from lydlr_ai.model.rl_policy import RLCompressionController
 except ImportError:
@@ -380,6 +381,9 @@ class EdgeCompressorNode(Node):
                 model_path=Path(model_path) if model_path else None,
             )
         self._last_imu: Optional[np.ndarray] = None
+        self._codec_mode = os.getenv("LYDLR_CODEC", "hybrid").strip().lower()
+        keyframe_interval = int(os.getenv("LYDLR_KEYFRAME_INTERVAL", "12"))
+        self._hybrid = MultimodalCodec(compression_level=0.45, keyframe_interval=keyframe_interval)
         self._interval_bytes_out = 0
         self._interval_start = time.time()
         self._active_modalities = {"camera", "lidar", "imu", "audio"}
@@ -678,6 +682,10 @@ class EdgeCompressorNode(Node):
             
             if not sensor_data:
                 return
+
+            if self._codec_mode != "neural":
+                self._compress_hybrid(sensor_data, start_time)
+                return
             
             modality_bytes_in = {}
             modality_bytes_out = {}
@@ -940,6 +948,126 @@ class EdgeCompressorNode(Node):
         
         except Exception as e:
             self.get_logger().error(f"Compression error: {e}")
+
+    def _compress_hybrid(self, sensor_data, start_time: float) -> None:
+        """Countably compress camera + LiDAR + IMU + audio with the hybrid codec."""
+        sample = {}
+        raw_image = None
+        for item in sensor_data:
+            mod = item["type"]
+            data = item["data"]
+            arr = data.detach().cpu().numpy() if hasattr(data, "detach") else np.asarray(data)
+            if mod == "image":
+                raw_image = arr
+                sample["image"] = arr
+            elif mod == "lidar":
+                sample["lidar"] = np.asarray(arr, dtype=np.float32).reshape(-1)
+            elif mod == "imu":
+                sample["imu"] = np.asarray(arr, dtype=np.float32).reshape(-1)
+            elif mod == "audio":
+                sample["audio"] = np.asarray(arr, dtype=np.float32).reshape(-1)
+
+        if not sample:
+            return
+
+        level = float(np.clip(self.bandwidth_estimate, 0.1, 0.98))
+        if self._rl_controller is not None:
+            ratio = self._budget_ratio()
+            quality_trend = (
+                np.mean(list(self._quality_history)[-5:])
+                if len(self._quality_history) >= 5
+                else self._quality_history[-1] if self._quality_history else 0.85
+            )
+            adj = self._rl_controller.predict(
+                budget_ratio=ratio,
+                quality_score=self._quality_history[-1] if self._quality_history else 0.85,
+                latency_ms=self.compression_stats["latency_ms"],
+                quality_trend=quality_trend,
+                cpu_load=getattr(self, "_cpu_load", 0.5),
+            )
+            level = max(0.1, min(0.98, level + adj))
+
+        self._hybrid.set_level(level)
+        payload, recon, stats = self._hybrid.encode(sample)
+        q_score = float(stats["quality_score"])
+        self._quality_history.append(q_score)
+        budget_ratio = self._budget_ratio()
+        self.bandwidth_estimate = adapt_level(
+            level=level,
+            quality_score=q_score,
+            min_quality=float(self._min_quality_threshold),
+            budget_ratio=budget_ratio,
+        )
+
+        input_size = int(stats["bytes_in"])
+        # Match the neural path: report zlib(LYMS) bytes, which LYDT then carries.
+        output_size = len(zlib.compress(payload, level=6))
+        latency_ms = (time.time() - start_time) * 1000
+        compression_ratio = float(input_size) / float(max(output_size, 1))
+        self._interval_bytes_out += output_size
+        self.compression_stats["total_in"] += input_size
+        self.compression_stats["total_out"] += output_size
+        self.compression_stats["compression_ratio"] = compression_ratio
+        self.compression_stats["latency_ms"] = latency_ms
+
+        model_ver = "hybrid_multimodal_v1"
+        self.transport.publish_compressed(payload, model_ver, input_size, compression_ratio)
+
+        try:
+            recon_img = recon.get("image")
+            self._publish_previews(raw_image, recon_img)
+            if recon_img is not None:
+                flat = np.asarray(recon_img, dtype=np.float32).reshape(-1) / 255.0
+                msg = Float32MultiArray()
+                msg.data = flat.tolist()
+                self.decompressed_pub.publish(msg)
+        except Exception as preview_exc:
+            self.get_logger().debug(f"preview publish skipped: {preview_exc}")
+
+        rl_mode = self._rl_mode
+        rl_action = self._rl_controller.action if self._rl_controller else 0.0
+        rl_reward = self._rl_controller.reward if self._rl_controller else 0.0
+        metrics = wire.MetricsPayload(
+            node_id=self.node_id,
+            vertical=self.transport.vertical,
+            model_version=model_ver,
+            compression_ratio=compression_ratio,
+            latency_ms=latency_ms,
+            compression_level=level,
+            quality_score=q_score,
+            bandwidth_estimate=self._uplink_budget_kbps or self.bandwidth_estimate * 512,
+            bytes_in=input_size,
+            bytes_out=output_size,
+            modality_bytes_in=stats["modality_bytes_in"],
+            modality_bytes_out=stats["modality_bytes_out"],
+            modality_quality=stats["modality_quality"],
+            controller_mode=rl_mode,
+            rl_action=rl_action,
+            rl_reward=rl_reward,
+        )
+        self.transport.publish_metrics(metrics)
+        report_metrics(
+            node_id=self.node_id,
+            compression_ratio=compression_ratio,
+            latency_ms=latency_ms,
+            quality_score=q_score,
+            bandwidth_estimate=self.bandwidth_estimate,
+            compression_level=level,
+            vertical=self.transport.vertical,
+            bytes_in=input_size,
+            bytes_out=output_size,
+            modality_bytes_in=stats["modality_bytes_in"],
+            modality_bytes_out=stats["modality_bytes_out"],
+            modality_quality=stats["modality_quality"],
+            controller_mode=rl_mode,
+            rl_action=rl_action,
+            rl_reward=rl_reward,
+        )
+        self.get_logger().info(
+            f"Hybrid {compression_ratio:.2f}x | {latency_ms:.1f}ms | "
+            f"Q={q_score:.3f} | PSNR={stats.get('camera_psnr')} | "
+            f"bytes={output_size}"
+        )
 
 
 def main(args=None):

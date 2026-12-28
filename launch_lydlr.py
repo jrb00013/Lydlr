@@ -223,6 +223,22 @@ class LydlrLauncher:
         time.sleep(2)
         self.print_status("Deployment manager started")
         
+        # Ground decoder (per-node transport; this launcher has no relay)
+        self.print_info("Launching ground decoder...")
+        env = os.environ.copy()
+        env["PYTHONPATH"] = f"{self.src_dir}:{env.get('PYTHONPATH', '')}"
+        env["LYDLR_DECODE_SOURCE"] = "nodes"
+        with open(Path("/tmp") / "lydlr_decoder.log", "w") as f:
+            process = subprocess.Popen(
+                ["ros2", "run", "lydlr_ai", "ground_decoder_node"],
+                env=env,
+                stdout=f,
+                stderr=subprocess.STDOUT,
+            )
+        self.processes.append(process)
+        time.sleep(1)
+        self.print_status("Ground decoder started")
+
         # Coordinator
         self.print_info("Launching distributed coordinator...")
         self.launch_node(
